@@ -11,7 +11,7 @@ app.use('/api/generate-tests', generateRouter)
 const previousApiKey = process.env.groq_API_KEY
 const previousApiBase = process.env.groq_API_BASE
 
-function mockGroqRequest() {
+function mockGroqRequest(cases: unknown[] = []) {
   let prompt = ''
   const scope = nock('http://groq.test/openai/v1')
     .post('/chat/completions', (body: { messages: Array<{ content: string }> }) => {
@@ -23,7 +23,7 @@ function mockGroqRequest() {
       choices: [{
         message: {
           content: JSON.stringify({
-            cases: [],
+            cases,
             promptTokens: 0,
             completionTokens: 0
           })
@@ -86,6 +86,29 @@ describe('POST /api/generate-tests', () => {
     expect(response.status).toBe(200)
     expect(groq.scope.isDone()).toBe(true)
     expect(groq.getPrompt()).not.toContain('Summary:')
+  })
+
+  it('normalizes structured test data returned by the LLM', async () => {
+    mockGroqRequest([{
+      id: 'TC-001',
+      title: 'Validate structured test data',
+      steps: ['Submit the form'],
+      testData: { title: 'Example story', summary: 'Example summary' },
+      expectedResult: 'Test cases are generated',
+      category: 'Positive'
+    }])
+
+    const response = await request(app)
+      .post('/api/generate-tests')
+      .send({
+        storyTitle: 'A story',
+        acceptanceCriteria: 'A criterion'
+      })
+
+    expect(response.status).toBe(200)
+    expect(response.body.cases[0].testData).toBe(
+      '{"title":"Example story","summary":"Example summary"}'
+    )
   })
 
   it('keeps acceptance criteria required', async () => {
