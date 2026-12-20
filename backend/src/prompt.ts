@@ -10,7 +10,7 @@ CRITICAL: You must return ONLY valid JSON matching this exact schema:
       "id": "TC-001",
       "title": "string",
       "steps": ["string", "..."],
-      "testData": "string (optional)",
+      "testData": "string (optional; encode structured test data as JSON text)",
       "expectedResult": "string",
       "category": "string (e.g., Positive|Negative|Edge|Authorization|Non-Functional)"
     }
@@ -27,16 +27,26 @@ Guidelines:
 - Categories: Positive, Negative, Edge, Authorization, Non-Functional
 - Steps should be actionable and specific
 - Expected results should be clear and measurable
+- If test data has multiple fields, return it as a JSON-encoded string, not an object
 
 Return ONLY the JSON object, no additional text or formatting.`
 
 export function buildPrompt(request: GenerateRequest): string {
-  const { storyTitle, acceptanceCriteria, description, additionalInfo } = request
+  const { storyTitle, summary, acceptanceCriteria, description, additionalInfo } = request
   
   let userPrompt = `Generate comprehensive test cases for the following user story:
 
 Story Title: ${storyTitle}
+`
 
+  if (summary?.trim()) {
+    userPrompt += `
+Summary:
+${summary.trim()}
+`
+  }
+
+  userPrompt += `
 Acceptance Criteria:
 ${acceptanceCriteria}
 `

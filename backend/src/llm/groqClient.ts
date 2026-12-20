@@ -23,7 +23,6 @@ export class GroqClient {
     } else {
       console.log('Groq API key configured successfully')
       console.log(`Using model: ${this.model}`)
-      console.log(`API endpoint: ${this.baseUrl}/chat/completions`)
     }
   }
 
@@ -38,11 +37,7 @@ export class GroqClient {
       temperature: 0.2
     }
 
-    console.log('🚀 Making Groq API call:')
-    console.log(`📍 Endpoint: ${endpoint}`)
-    console.log(`🤖 Model: ${this.model}`)
-    console.log(`🔑 API Key: ${this.apiKey.substring(0, 10)}...${this.apiKey.substring(this.apiKey.length - 4)}`)
-    console.log(`📝 Request body:`, JSON.stringify(requestBody, null, 2))
+    console.log(`Making Groq API call with model ${this.model}`)
 
     try {
       const response = await fetch(endpoint, {
@@ -55,16 +50,12 @@ export class GroqClient {
       })
 
       console.log(`📊 Response status: ${response.status} ${response.statusText}`)
-      console.log(`📋 Response headers:`, Object.fromEntries(response.headers.entries()))
 
       if (!response.ok) {
-        const errorText = await response.text()
-        console.log(`❌ Error response body:`, errorText)
-        throw new Error(`Groq API error: ${response.status} ${response.statusText} - ${errorText}`)
+        throw new Error(`Groq API error: ${response.status} ${response.statusText}`)
       }
 
       const data = await response.json() as any
-      console.log(`✅ Success response:`, JSON.stringify(data, null, 2))
       
       const content = data.choices?.[0]?.message?.content
 
@@ -87,7 +78,7 @@ export class GroqClient {
         completionTokens: data.usage?.completion_tokens || 0
       }
     } catch (error) {
-      console.error('❌ Error calling Groq API:', error)
+      console.error('Error calling Groq API:', error instanceof Error ? error.message : 'Unknown error')
       throw error
     }
   }
